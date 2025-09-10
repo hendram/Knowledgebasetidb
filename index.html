@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TiDB Vector Search</title>
+  <style>
+    /* Reset some defaults */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background-color: #f8f9fa;
+      color: #333;
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    header {
+      background-color: #4DB33D; /* MongoDB green */
+      color: white;
+      padding: 20px;
+      text-align: center;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    main {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 2rem;
+    }
+
+    h2 {
+      margin-top: 20px;
+      margin-bottom: 10px;
+      font-size: 1.5rem;
+      color: #4DB33D;
+    }
+
+    p {
+      margin-bottom: 15px;
+    }
+
+    .highlight {
+      background-color: #e2f0d9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: #777;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Tidb Vector Search Knowledge Page</h1>
+  </header>
+
+  <main>
+    <h2>Vector Search Overview</h2>
+    <p>
+      <span class="highlight">Concept And Embedding</span> 
+    Concepts
+Vector search is a search method that prioritizes the meaning of your data to deliver relevant results.
+
+Unlike traditional full-text search, which relies on exact keyword matching and word frequency, vector search converts various data types (such as text, images, or audio) into high-dimensional vectors and queries based on the similarity between these vectors. This search method captures the semantic meaning and contextual information of the data, leading to a more precise understanding of user intent.
+
+Even when the search terms do not exactly match the content in the database, vector search can still provide results that align with the user's intent by analyzing the semantics of the data.
+
+For example, a full-text search for "a swimming animal" only returns results containing these exact keywords. In contrast, vector search can return results for other swimming animals, such as fish or ducks, even if these results do not contain the exact keywords.
+
+Vector embedding
+A vector embedding, also known as an embedding, is a sequence of numbers that represents real-world objects in a high-dimensional space. It captures the meaning and context of unstructured data, such as documents, images, audio, and videos.
+
+Vector embeddings are essential in machine learning and serve as the foundation for semantic similarity searches.
+
+TiDB introduces Vector data types and Vector search index designed to optimize the storage and retrieval of vector embeddings, enhancing their use in AI applications. You can store vector embeddings in TiDB and perform vector search queries to find the most relevant data using these data types.
+
+Embedding model
+Embedding models are algorithms that transform data into vector embeddings.
+
+Choosing an appropriate embedding model is crucial for ensuring the accuracy and relevance of semantic search results. For unstructured text data, you can find top-performing text embedding models on the Massive Text Embedding Benchmark (MTEB) Leaderboard.
+
+To learn how to generate vector embeddings for your specific data types, refer to integration tutorials or examples of embedding models.
+
+How vector search works
+After converting raw data into vector embeddings and storing them in TiDB, your application can execute vector search queries to find the data most semantically or contextually relevant to a user's query.
+
+TiDB vector search identifies the top-k nearest neighbor (KNN) vectors by using a distance function to calculate the distance between the given vector and vectors stored in the database. The vectors closest to the given vector in the query represent the most similar data in meaning.
+
+As a relational database with integrated vector search capabilities, TiDB enables you to store data and their corresponding vector representations (that is, vector embeddings) together in one database. You can choose any of the following ways for storage:
+
+Store data and their corresponding vector representations in different columns of the same table.
+Store data and their corresponding vector representation in different tables. In this way, you need to use JOIN queries to combine the tables when retrieving data.
+Use cases
+Retrieval-Augmented Generation (RAG)
+Retrieval-Augmented Generation (RAG) is an architecture designed to optimize the output of Large Language Models (LLMs). By using vector search, RAG applications can store vector embeddings in the database and retrieve relevant documents as additional context when the LLM generates responses, thereby improving the quality and relevance of the answers.
+
+Semantic search
+Semantic search is a search technology that returns results based on the meaning of a query, rather than simply matching keywords. It interprets the meaning across different languages and various types of data (such as text, images, and audio) using embeddings. Vector search algorithms then use these embeddings to find the most relevant data that satisfies the user's query.
+
+Recommendation engine
+A recommendation engine is a system that proactively suggests content, products, or services that are relevant and personalized to users. It accomplishes this by creating embeddings that represent user behavior and preferences. These embeddings help the system identify similar items that other users have interacted with or shown interest in. This increases the likelihood that the recommendations will be both relevant and appealing to the user.
+    </p>
+
+    <h2>Vector Search Integration
+</h2>
+    <p>This document provides an overview of TiDB vector search integration, including supported AI frameworks, embedding models, and Object Relational Mapping (ORM) libraries. TiDB provides official support for the following AI frameworks, enabling you to easily integrate AI applications developed based on these frameworks with TiDB Vector Search.Embedding models and services
+TiDB Vector Search supports storing vectors of up to 16383 dimensions, which accommodates most embedding models.
+
+You can either use self-deployed open-source embedding models or third-party embedding APIs provided by third-party embedding providers to generate vectors.
+
+This tutorial demonstrates how to integrate the vector search feature of TiDB with LlamaIndex.
+
+Note
+The vector search feature is in beta. It might be changed without prior notice. If you find a bug, you can report an issue on GitHub.
+
+Note
+The vector search feature is available on TiDB Self-Managed, TiDB Cloud Starter, TiDB Cloud Essential, and TiDB Cloud Dedicated. For TiDB Self-Managed and TiDB Cloud Dedicated, the TiDB version must be v8.4.0 or later (v8.5.0 or later is recommended).
+
+ 
+    <h2>Vector Data Type</h2>
+    <p>A vector is a sequence of floating-point numbers, such as [0.3, 0.5, -0.1, ...]. TiDB offers Vector data types, specifically optimized for efficiently storing and querying vector embeddings widely used in AI applications.
+
+Note
+This feature is in beta. It might be changed without prior notice. If you find a bug, you can report an issue on GitHub.
+
+Note
+Vector data types are available on TiDB Self-Managed, TiDB Cloud Starter, TiDB Cloud Essential, and TiDB Cloud Dedicated. For TiDB Self-Managed and TiDB Cloud Dedicated, the TiDB version must be v8.4.0 or later (v8.5.0 or later is recommended).
+
+The following Vector data types are currently available:
+
+VECTOR: A sequence of single-precision floating-point numbers with any dimension.
+VECTOR(D): A sequence of single-precision floating-point numbers with a fixed dimension D.
+Using vector data types provides the following advantages over using the JSON type:
+
+Vector index support: You can build a vector search index to speed up vector searching.
+Dimension enforcement: You can specify a dimension to forbid inserting vectors with different dimensions.
+Optimized storage format: Vector data types are optimized for handling vector data, offering better space efficiency and performance compared to JSON types.
+Syntax
+You can use a string in the following syntax to represent a Vector value:
+
+'[<float>, <float>, ...]'
+Example:
+
+CREATE TABLE vector_table (
+    id INT PRIMARY KEY,
+    embedding VECTOR(3)
+);
+
+INSERT INTO vector_table VALUES (1, '[0.3, 0.5, -0.1]');
+
+INSERT INTO vector_table VALUES (2, NULL);
+Inserting vector values with invalid syntax will result in an error:
+
+[tidb]> INSERT INTO vector_table VALUES (3, '[5, ]');
+ERROR 1105 (HY000): Invalid vector text: [5, ]
+In the following example, because dimension 3 is enforced for the embedding column when the table is created, inserting a vector with a different dimension will result in an error:
+
+[tidb]> INSERT INTO vector_table VALUES (4, '[0.3, 0.5]');
+ERROR 1105 (HY000): vector has 2 dimensions, does not fit VECTOR(3)
+For available functions and operators over the vector data types, see Vector Functions and Operators.
+
+For more information about building and using a vector search index, see Vector Search Index.
+
+Store vectors with different dimensions
+You can store vectors with different dimensions in the same column by omitting the dimension parameter in the VECTOR type:
+
+CREATE TABLE vector_table (
+    id INT PRIMARY KEY,
+    embedding VECTOR
+);
+
+INSERT INTO vector_table VALUES (1, '[0.3, 0.5, -0.1]'); -- 3 dimensions vector, OK
+INSERT INTO vector_table VALUES (2, '[0.3, 0.5]');       -- 2 dimensions vector, OK
+However, note that you cannot build a vector search index for this column, as vector distances can be only calculated between vectors with the same dimensions.
+
+Comparison
+You can compare vector data types using comparison operators such as =, !=, <, >, <=, and >=. For a complete list of comparison operators and functions for vector data types, see Vector Functions and Operators.
+
+Vector data types are compared element-wise numerically. For example:
+
+[1] < [12]
+[1,2,3] < [1,2,5]
+[1,2,3] = [1,2,3]
+[2,2,3] > [1,2,3]
+Two vectors with different dimensions are compared using lexicographical comparison, with the following rules:
+
+Two vectors are compared element by element from the start, and each element is compared numerically.
+The first mismatching element determines which vector is lexicographically less or greater than the other.
+If one vector is a prefix of another, the shorter vector is lexicographically less than the other. For example, [1,2,3] < [1,2,3,0].
+Vectors of the same length with identical elements are lexicographically equal.
+An empty vector is lexicographically less than any non-empty vector. For example, [] < [1].
+Two empty vectors are lexicographically equal.
+When comparing vector constants, consider performing an explicit cast from string to vector to avoid comparisons based on string values:
+
+-- Because string is given, TiDB is comparing strings:
+[tidb]> SELECT '[12.0]' < '[4.0]';
++--------------------+
+| '[12.0]' < '[4.0]' |
++--------------------+
+|                  1 |
++--------------------+
+1 row in set (0.01 sec)
+
+-- Cast to vector explicitly to compare by vectors:
+[tidb]> SELECT VEC_FROM_TEXT('[12.0]') < VEC_FROM_TEXT('[4.0]');
++--------------------------------------------------+
+| VEC_FROM_TEXT('[12.0]') < VEC_FROM_TEXT('[4.0]') |
++--------------------------------------------------+
+|                                                0 |
++--------------------------------------------------+
+1 row in set (0.01 sec)
+Arithmetic
+Vector data types support arithmetic operations + (addition) and - (subtraction). However, arithmetic operations between vectors with different dimensions are not supported and will result in an error.
+
+Examples:
+
+[tidb]> SELECT VEC_FROM_TEXT('[4]') + VEC_FROM_TEXT('[5]');
++---------------------------------------------+
+| VEC_FROM_TEXT('[4]') + VEC_FROM_TEXT('[5]') |
++---------------------------------------------+
+| [9]                                         |
++---------------------------------------------+
+1 row in set (0.01 sec)
+
+[tidb]> SELECT VEC_FROM_TEXT('[2,3,4]') - VEC_FROM_TEXT('[1,2,3]');
++-----------------------------------------------------+
+| VEC_FROM_TEXT('[2,3,4]') - VEC_FROM_TEXT('[1,2,3]') |
++-----------------------------------------------------+
+| [1,1,1]                                             |
++-----------------------------------------------------+
+1 row in set (0.01 sec)
+
+[tidb]> SELECT VEC_FROM_TEXT('[4]') + VEC_FROM_TEXT('[1,2,3]');
+ERROR 1105 (HY000): vectors have different dimensions: 1 and 3
+Cast
+Cast between Vector ⇔ String
+To cast between Vector and String, use the following functions:
+
+CAST(... AS VECTOR): String ⇒ Vector
+CAST(... AS CHAR): Vector ⇒ String
+VEC_FROM_TEXT: String ⇒ Vector
+VEC_AS_TEXT: Vector ⇒ String
+To improve usability, if you call a function that only supports vector data types, such as a vector correlation distance function, you can also just pass in a format-compliant string. TiDB automatically performs an implicit cast in this case.
+
+-- The VEC_DIMS function only accepts VECTOR arguments, so you can directly pass in a string for an implicit cast.
+[tidb]> SELECT VEC_DIMS('[0.3, 0.5, -0.1]');
++------------------------------+
+| VEC_DIMS('[0.3, 0.5, -0.1]') |
++------------------------------+
+|                            3 |
++------------------------------+
+1 row in set (0.01 sec)
+
+-- You can also explicitly cast a string to a vector using VEC_FROM_TEXT and then pass the vector to the VEC_DIMS function.
+[tidb]> SELECT VEC_DIMS(VEC_FROM_TEXT('[0.3, 0.5, -0.1]'));
++---------------------------------------------+
+| VEC_DIMS(VEC_FROM_TEXT('[0.3, 0.5, -0.1]')) |
++---------------------------------------------+
+|                                           3 |
++---------------------------------------------+
+1 row in set (0.01 sec)
+
+-- You can also cast explicitly using CAST(... AS VECTOR):
+[tidb]> SELECT VEC_DIMS(CAST('[0.3, 0.5, -0.1]' AS VECTOR));
++----------------------------------------------+
+| VEC_DIMS(CAST('[0.3, 0.5, -0.1]' AS VECTOR)) |
++----------------------------------------------+
+|                                            3 |
++----------------------------------------------+
+1 row in set (0.01 sec)
+When using an operator or function that accepts multiple data types, you need to explicitly cast the string type to the vector type before passing the string to that operator or function, because TiDB does not perform implicit casts in this case. For example, before performing comparison operations, you need to explicitly cast strings to vectors; otherwise, TiDB compares them as string values rather than as vector numeric values:
+
+-- Because string is given, TiDB is comparing strings:
+[tidb]> SELECT '[12.0]' < '[4.0]';
++--------------------+
+| '[12.0]' < '[4.0]' |
++--------------------+
+|                  1 |
++--------------------+
+1 row in set (0.01 sec)
+
+-- Cast to vector explicitly to compare by vectors:
+[tidb]> SELECT VEC_FROM_TEXT('[12.0]') < VEC_FROM_TEXT('[4.0]');
++--------------------------------------------------+
+| VEC_FROM_TEXT('[12.0]') < VEC_FROM_TEXT('[4.0]') |
++--------------------------------------------------+
+|                                                0 |
++--------------------------------------------------+
+1 row in set (0.01 sec)
+You can also explicitly cast a vector to its string representation. Take using the VEC_AS_TEXT() function as an example:
+
+-- The string is first implicitly cast to a vector, and then the vector is explicitly cast to a string, thus returning a string in the normalized format:
+[tidb]> SELECT VEC_AS_TEXT('[0.3,     0.5,  -0.1]');
++--------------------------------------+
+| VEC_AS_TEXT('[0.3,     0.5,  -0.1]') |
++--------------------------------------+
+| [0.3,0.5,-0.1]                       |
++--------------------------------------+
+1 row in set (0.01 sec)
+For additional cast functions, see Vector Functions and Operators.
+
+Cast between Vector ⇔ other data types
+Currently, direct casting between Vector and other data types (such as JSON) is not supported. To work around this limitation, use String as an intermediate data type for casting in your SQL statement.
+
+Note that vector data type columns stored in a table cannot be converted to other data types using ALTER TABLE ... MODIFY COLUMN ....
+
+Restrictions
+For restrictions on vector data types, see Vector search limitations and Vector index restrictions.
+
+
+
+    </p>
+
+    <h2>Vector Index</h2>
+    <p>As described in the Vector Search document, vector search identifies the Top K-Nearest Neighbors (KNN) to a given vector by calculating the distance between the given vector and all vectors stored in the database. While this approach provides accurate results, it can be slow when the table contains a large number of vectors because it involves a full table scan. 1
+
+To improve search efficiency, you can create vector search indexes in TiDB for approximate KNN (ANN) search. When using vector indexes for vector search, TiDB can greatly improve query performance with only a slight reduction in accuracy, generally maintaining a search recall rate above 90%.
+
+Note
+The vector search feature is in beta. It might be changed without prior notice. If you find a bug, you can report an issue on GitHub.
+
+Note
+The vector search feature is available on TiDB Self-Managed, TiDB Cloud Starter, TiDB Cloud Essential, and TiDB Cloud Dedicated. For TiDB Self-Managed and TiDB Cloud Dedicated, the TiDB version must be v8.4.0 or later (v8.5.0 or later is recommended).
+
+Currently, TiDB supports the HNSW (Hierarchical Navigable Small World) vector search index algorithm.
+
+Restrictions
+TiFlash nodes must be deployed in your cluster in advance.
+Vector search indexes cannot be used as primary keys or unique indexes.
+Vector search indexes can only be created on a single vector column and cannot be combined with other columns (such as integers or strings) to form composite indexes.
+A distance function must be specified when creating and using vector search indexes. Currently, only cosine distance VEC_COSINE_DISTANCE() and L2 distance VEC_L2_DISTANCE() functions are supported.
+For the same column, creating multiple vector search indexes using the same distance function is not supported.
+Directly dropping columns with vector search indexes is not supported. You can drop such a column by first dropping the vector search index on that column and then dropping the column itself.
+Modifying the type of a column with a vector index is not supported.
+Setting vector search indexes as invisible is not supported.
+Building vector search indexes on TiFlash nodes with encryption at rest enabled is not supported.
+Create the HNSW vector index
+HNSW is one of the most popular vector indexing algorithms. The HNSW index provides good performance with relatively high accuracy, up to 98% in specific cases.
+
+In TiDB, you can create an HNSW index for a column with a vector data type in either of the following ways:
+
+When creating a table, use the following syntax to specify the vector column for the HNSW index:
+
+CREATE TABLE foo (
+    id       INT PRIMARY KEY,
+    embedding     VECTOR(5),
+    VECTOR INDEX idx_embedding ((VEC_COSINE_DISTANCE(embedding)))
+);
+For an existing table that already contains a vector column, use the following syntax to create an HNSW index for the vector column:
+
+CREATE VECTOR INDEX idx_embedding ON foo ((VEC_COSINE_DISTANCE(embedding)));
+ALTER TABLE foo ADD VECTOR INDEX idx_embedding ((VEC_COSINE_DISTANCE(embedding)));
+
+-- You can also explicitly specify "USING HNSW" to build the vector search index.
+CREATE VECTOR INDEX idx_embedding ON foo ((VEC_COSINE_DISTANCE(embedding))) USING HNSW;
+ALTER TABLE foo ADD VECTOR INDEX idx_embedding ((VEC_COSINE_DISTANCE(embedding))) USING HNSW;
+Note
+The vector search index feature relies on TiFlash replicas for tables.
+
+If a vector search index is defined when a table is created, TiDB automatically creates a TiFlash replica for the table.
+If no vector search index is defined when a table is created, and the table currently does not have a TiFlash replica, you need to manually create a TiFlash replica before adding a vector search index to the table. For example: ALTER TABLE 'table_name' SET TIFLASH REPLICA 1;.
+When creating an HNSW vector index, you need to specify the distance function for the vector:
+
+Cosine Distance: ((VEC_COSINE_DISTANCE(embedding)))
+L2 Distance: ((VEC_L2_DISTANCE(embedding)))
+The vector index can only be created for fixed-dimensional vector columns, such as a column defined as VECTOR(3). It cannot be created for non-fixed-dimensional vector columns (such as a column defined as VECTOR) because vector distances can only be calculated between vectors with the same dimension.
+
+For restrictions and limitations of vector search indexes, see Restrictions.
+
+Use the vector index
+The vector search index can be used in K-nearest neighbor search queries by using the ORDER BY ... LIMIT clause as follows:
+
+SELECT *
+FROM foo
+ORDER BY VEC_COSINE_DISTANCE(embedding, '[1, 2, 3, 4, 5]')
+LIMIT 10
+To use an index in a vector search, make sure that the ORDER BY ... LIMIT clause uses the same distance function as the one specified when creating the vector index.
+
+Use the vector index with filters
+Queries that contain a pre-filter (using the WHERE clause) cannot utilize the vector index because they are not querying for K-Nearest neighbors according to the SQL semantics. For example:
+
+-- For the following query, the `WHERE` filter is performed before KNN, so the vector index cannot be used:
+
+SELECT * FROM vec_table
+WHERE category = "document"
+ORDER BY VEC_COSINE_DISTANCE(embedding, '[1, 2, 3]')
+LIMIT 5;
+To use the vector index with filters, query for the K-Nearest neighbors first using vector search, and then filter out unwanted results:
+
+-- For the following query, the `WHERE` filter is performed after KNN, so the vector index cannot be used:
+
+SELECT * FROM
+(
+  SELECT * FROM vec_table
+  ORDER BY VEC_COSINE_DISTANCE(embedding, '[1, 2, 3]')
+  LIMIT 5
+) t
+WHERE category = "document";
+
+-- Note that this query might return fewer than 5 results if some are filtered out.
+View index build progress
+After you insert a large volume of data, some of it might not be instantly persisted to TiFlash. For vector data that has already been persisted, the vector search index is built synchronously. For data that has not yet been persisted, the index will be built once the data is persisted. This process does not affect the accuracy and consistency of the data. You can still perform vector searches at any time and get complete results. However, performance will be suboptimal until vector indexes are fully built.
+
+To view the index build progress, you can query the INFORMATION_SCHEMA.TIFLASH_INDEXES table as follows:
+
+SELECT * FROM INFORMATION_SCHEMA.TIFLASH_INDEXES;
++---------------+------------+----------+-------------+---------------+-----------+----------+------------+---------------------+-------------------------+--------------------+------------------------+---------------+------------------+
+| TIDB_DATABASE | TIDB_TABLE | TABLE_ID | COLUMN_NAME | INDEX_NAME    | COLUMN_ID | INDEX_ID | INDEX_KIND | ROWS_STABLE_INDEXED | ROWS_STABLE_NOT_INDEXED | ROWS_DELTA_INDEXED | ROWS_DELTA_NOT_INDEXED | ERROR_MESSAGE | TIFLASH_INSTANCE |
++---------------+------------+----------+-------------+---------------+-----------+----------+------------+---------------------+-------------------------+--------------------+------------------------+---------------+------------------+
+| test          | tcff1d827  |      219 | col1fff     | 0a452311      |         7 |        1 | HNSW       |               29646 |                       0 |                  0 |                      0 |               | 127.0.0.1:3930   |
+| test          | foo        |      717 | embedding   | idx_embedding |         2 |        1 | HNSW       |                   0 |                       0 |                  0 |                      3 |               | 127.0.0.1:3930   |
++---------------+------------+----------+-------------+---------------+-----------+----------+------------+---------------------+-------------------------+--------------------+------------------------+---------------+------------------+
+You can check the ROWS_STABLE_INDEXED and ROWS_STABLE_NOT_INDEXED columns for the index build progress. When ROWS_STABLE_NOT_INDEXED becomes 0, the index build is complete.
+
+As a reference, indexing a 500 MiB vector dataset with 768 dimensions might take up to 20 minutes. The indexer can run in parallel for multiple tables. Currently, adjusting the indexer priority or speed is not supported.
+
+You can check the ROWS_DELTA_NOT_INDEXED column for the number of rows in the Delta layer. Data in the storage layer of TiFlash is stored in two layers: Delta layer and Stable layer. The Delta layer stores recently inserted or updated rows and is periodically merged into the Stable layer according to the write workload. This merge process is called Compaction.
+
+The Delta layer is always not indexed. To achieve optimal performance, you can force the merge of the Delta layer into the Stable layer so that all data can be indexed:
+
+ALTER TABLE <TABLE_NAME> COMPACT;
+For more information, see ALTER TABLE ... COMPACT.
+
+In addition, you can monitor the execution progress of the DDL job by executing ADMIN SHOW DDL JOBS; and checking the row count. However, this method is not fully accurate, because the row count value is obtained from the rows_stable_indexed field in TIFLASH_INDEXES. You can use this approach as a reference for tracking the progress of indexing.
+
+Check whether the vector index is used
+Use the EXPLAIN or EXPLAIN ANALYZE statement to check whether a query is using the vector index. When annIndex: is presented in the operator info column for the TableFullScan executor, it means this table scan is utilizing the vector index.
+
+Example: the vector index is used
+
+[tidb]> EXPLAIN SELECT * FROM vector_table_with_index
+ORDER BY VEC_COSINE_DISTANCE(embedding, '[1, 2, 3]')
+LIMIT 10;
++-----+-------------------------------------------------------------------------------------+
+| ... | operator info                                                                       |
++-----+-------------------------------------------------------------------------------------+
+| ... | ...                                                                                 |
+| ... | Column#5, offset:0, count:10                                                        |
+| ... | ..., vec_cosine_distance(test.vector_table_with_index.embedding, [1,2,3])->Column#5 |
+| ... | MppVersion: 1, data:ExchangeSender_16                                               |
+| ... | ExchangeType: PassThrough                                                           |
+| ... | ...                                                                                 |
+| ... | Column#4, offset:0, count:10                                                        |
+| ... | ..., vec_cosine_distance(test.vector_table_with_index.embedding, [1,2,3])->Column#4 |
+| ... | annIndex:COSINE(test.vector_table_with_index.embedding..[1,2,3], limit:10), ...     |
++-----+-------------------------------------------------------------------------------------+
+9 rows in set (0.01 sec)
+Example: The vector index is not used because of not specifying a Top K
+
+[tidb]> EXPLAIN SELECT * FROM vector_table_with_index
+     -> ORDER BY VEC_COSINE_DISTANCE(embedding, '[1, 2, 3]');
++--------------------------------+-----+--------------------------------------------------+
+| id                             | ... | operator info                                    |
++--------------------------------+-----+--------------------------------------------------+
+| Projection_15                  | ... | ...                                              |
+| └─Sort_4                       | ... | Column#4                                         |
+|   └─Projection_16              | ... | ..., vec_cosine_distance(..., [1,2,3])->Column#4 |
+|     └─TableReader_14           | ... | MppVersion: 1, data:ExchangeSender_13            |
+|       └─ExchangeSender_13      | ... | ExchangeType: PassThrough                        |
+|         └─TableFullScan_12     | ... | keep order:false, stats:pseudo                   |
++--------------------------------+-----+--------------------------------------------------+
+6 rows in set, 1 warning (0.01 sec)
+When the vector index cannot be used, a warning occurs in some cases to help you learn the cause:
+
+-- Using a wrong distance function:
+[tidb]> EXPLAIN SELECT * FROM vector_table_with_index
+ORDER BY VEC_L2_DISTANCE(embedding, '[1, 2, 3]')
+LIMIT 10;
+
+[tidb]> SHOW WARNINGS;
+ANN index not used: not ordering by COSINE distance
+
+-- Using a wrong order:
+[tidb]> EXPLAIN SELECT * FROM vector_table_with_index
+ORDER BY VEC_COSINE_DISTANCE(embedding, '[1, 2, 3]') DESC
+LIMIT 10;
+
+[tidb]> SHOW WARNINGS;
+ANN index not used: index can be used only when ordering by vec_cosine_distance() in ASC order
+Analyze vector search performance
+To learn detailed information about how a vector index is used, you can execute the EXPLAIN ANALYZE statement and check the execution info column in the output:
+
+[tidb]> EXPLAIN ANALYZE SELECT * FROM vector_table_with_index
+ORDER BY VEC_COSINE_DISTANCE(embedding, '[1, 2, 3]')
+LIMIT 10;
++-----+--------------------------------------------------------+-----+
+|     | execution info                                         |     |
++-----+--------------------------------------------------------+-----+
+| ... | time:339.1ms, loops:2, RU:0.000000, Concurrency:OFF    | ... |
+| ... | time:339ms, loops:2                                    | ... |
+| ... | time:339ms, loops:3, Concurrency:OFF                   | ... |
+| ... | time:339ms, loops:3, cop_task: {...}                   | ... |
+| ... | tiflash_task:{time:327.5ms, loops:1, threads:4}        | ... |
+| ... | tiflash_task:{time:327.5ms, loops:1, threads:4}        | ... |
+| ... | tiflash_task:{time:327.5ms, loops:1, threads:4}        | ... |
+| ... | tiflash_task:{time:327.5ms, loops:1, threads:4}        | ... |
+| ... | tiflash_task:{...}, vector_idx:{                       | ... |
+|     |   load:{total:68ms,from_s3:1,from_disk:0,from_cache:0},|     |
+|     |   search:{total:0ms,visited_nodes:2,discarded_nodes:0},|     |
+|     |   read:{vec_total:0ms,others_total:0ms}},...}          |     |
++-----+--------------------------------------------------------+-----+
+Note
+The execution information is internal. Fields and formats are subject to change without any notification. Do not rely on them.
+
+Explanation of some important fields:
+
+vector_index.load.total: The total duration of loading index. This field might be larger than the actual query time because multiple vector indexes might be loaded in parallel.
+vector_index.load.from_s3: Number of indexes loaded from S3.
+vector_index.load.from_disk: Number of indexes loaded from disk. The index was already downloaded from S3 previously.
+vector_index.load.from_cache: Number of indexes loaded from cache. The index was already downloaded from S3 previously.
+vector_index.search.total: The total duration of searching in the index. Large latency usually means the index is cold (never accessed before, or accessed long ago) so that there are heavy I/O operations when searching through the index. This field might be larger than the actual query time because multiple vector indexes might be searched in parallel.
+vector_index.search.discarded_nodes: Number of vector rows visited but discarded during the search. These discarded vectors are not considered in the search result. Large values usually indicate that there are many stale rows caused by UPDATE or DELETE statements.  </p>
+  </main>
+
+  <footer>
+    &copy; 2025 Your Name
+  </footer>
+</body>
+</html>
